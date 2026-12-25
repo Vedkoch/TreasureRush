@@ -1,0 +1,32 @@
+name: TreasureRush
+version: ${version}
+main: dev.treasurerush.TreasureRushPlugin
+api-version: '1.21'
+authors: [TreasureRush]
+description: Interactive treasure hunting events with progressive clues.
+commands:
+  treasure:
+    description: TreasureRush main command
+    usage: /treasure <start|stop|force|reload|locate|status>
+    aliases: [treasurerush, tr]
+permissions:
+  treasurerush.admin:
+    description: Start, stop, force, reload and exact-locate treasures
+    default: op
+    children:
+      treasurerush.status: true
+      treasurerush.compass: true
+      treasurerush.claim: true
+      treasurerush.participate: true
+  treasurerush.status:
+    description: Use /treasure status
+    default: true
+  treasurerush.compass:
+    description: Use compass tracking via /treasure locate
+    default: true
+  treasurerush.claim:
+    description: Open treasure chests
+    default: true
+  treasurerush.participate:
+    description: Receive clues and be eligible for discovery
+    default: true

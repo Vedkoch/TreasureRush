@@ -1,0 +1,277 @@
+# ============================================================================
+#  TreasureRush configuration            (all text uses MiniMessage formatting)
+# ============================================================================
+# Reward command placeholders: {player} {uuid} {tier} {world} {x} {y} {z} {place}
+# Commands run from console. Rewards for offline players are queued until they join.
+
+event:
+  duration-minutes: 30            # per-treasure time limit (0 = unlimited). Tiers may override.
+  treasures-per-event:            # random amount in this range for automatic events
+    min: 1
+    max: 2
+  max-treasures-per-command: 10
+  min-separation: 400             # min distance (blocks) between treasures of one event
+  clue-broadcast-world-only: false  # true = only players in the treasure's world get clues
+  reveal-on-timeout: true         # announce coordinates when a treasure expires
+  discovery-radius: 6.0           # getting this close first = "first discovery" reward
+
+search:
+  max-attempts: 15                # random location attempts per treasure
+  # true  = only pick spots in chunks that already exist (never generates terrain;
+  #         lowest server impact). Make sure your radius covers explored land.
+  # false = may generate/load new chunks (one chunk per attempt, loaded async).
+  require-generated-chunks: true
+
+schedule:
+  enabled: true
+  first-event-delay-minutes: 15
+  interval-minutes: 120
+  jitter-minutes: 15
+  min-players: 3                  # automatic events wait until enough players are online
+  retry-minutes: 5
+  warn-seconds: 60                # countdown announcement before an automatic event
+
+compass:
+  enabled: true
+  require-item: true              # must carry a compass in the inventory
+  update-interval-ticks: 20
+  start-radius: 150               # accuracy radius at first clue (blocks off)
+  min-radius: 20                  # accuracy radius once all clues are out
+  show-actionbar: true
+  distance-rounding: 25
+
+clues:
+  default-difficulty: MEDIUM
+  direction-names: [north, north-east, east, south-east, south, south-west, west, north-west]
+  # sequence: clue types, revealed one by one. Types:
+  #   BIOME, DIRECTION, DISTANCE, COORDINATE, CUSTOM
+  # COORDINATE alternates X, Z, X... and uses the next value of coordinate-fuzz each time
+  # (value = width of the revealed range, 0 = exact).
+  difficulties:
+    EASY:
+      initial-delay-seconds: 10
+      interval-seconds: 45
+      sequence: [BIOME, DIRECTION, DISTANCE, COORDINATE, COORDINATE, DISTANCE, COORDINATE]
+      distance-rounding: 25
+      coordinate-fuzz: [100, 100, 20]
+    MEDIUM:
+      initial-delay-seconds: 20
+      interval-seconds: 75
+      sequence: [CUSTOM, BIOME, DIRECTION, DISTANCE, COORDINATE, DISTANCE, COORDINATE]
+      distance-rounding: 50
+      coordinate-fuzz: [300, 300, 100]
+    HARD:
+      initial-delay-seconds: 30
+      interval-seconds: 120
+      sequence: [CUSTOM, DIRECTION, BIOME, DISTANCE, CUSTOM, COORDINATE, COORDINATE]
+      distance-rounding: 100
+      coordinate-fuzz: [600, 500, 250]
+
+effects:
+  hologram: true                  # floating text above the chest
+  celebration: true              # particles when claimed
+
+worlds:
+  world:
+    enabled: true
+    weight: 10                    # chance weight when several worlds are enabled
+    center-x: 0
+    center-z: 0
+    min-radius: 300
+    max-radius: 3000
+    min-y: 50
+    max-y: 200
+    biome-blacklist: [ocean, deep_ocean, cold_ocean, deep_cold_ocean, frozen_ocean, deep_frozen_ocean, lukewarm_ocean, deep_lukewarm_ocean, warm_ocean, river, frozen_river, mushroom_fields]
+    difficulty: ""                # empty = use clues.default-difficulty
+    custom-clues:                 # used by CUSTOM clue stages
+      - "<gray>Far from any road, the wind keeps its secrets."
+      - "<gray>Those who wander without a map rarely find it."
+    fixed-chance: 0.0             # 0.0-1.0 chance to use a fixed location instead of a random one
+    fixed-locations:
+      example_ruins:
+        x: 100
+        y: 70
+        z: -200
+        tier: ""                  # empty = any tier
+        clues:                    # custom clues specific to this spot
+          - "<gray>Old stones whisper beneath the stars."
+  world_nether:
+    enabled: false                # random spots are not supported in the Nether; use fixed-locations
+    weight: 3
+    center-x: 0
+    center-z: 0
+    min-radius: 50
+    max-radius: 500
+    min-y: 10
+    max-y: 120
+    fixed-chance: 1.0
+    fixed-locations: {}
+
+tiers:
+  common:
+    display-name: "<white><bold>Common</bold>"
+    weight: 60
+    block: CHEST
+    chest-name: "<tier> <gray>Treasure"
+    hologram: "<tier> <yellow>Treasure"
+    particle: { type: HAPPY_VILLAGER, count: 4 }
+    spawn-sound: "block.beacon.activate"
+    claim-sound: "entity.player.levelup"
+    difficulty: ""                # empty = world/default difficulty
+    duration-minutes: 0           # 0 = use event.duration-minutes
+    points: { discovery: 1, claim: 3 }
+    rewards:
+      discovery:
+        message: "<green>You were first to discover this treasure! <gray>(+<points> pts)"
+        commands: []
+      claim:
+        message: "<green>You claimed a <tier_name><green> treasure!"
+        commands: []              # e.g. "eco give {player} 250"
+    loot:
+      rolls: { min: 2, max: 4 }
+      entries:
+        bread:   { material: BREAD, weight: 30, min: 4, max: 10 }
+        iron:    { material: IRON_INGOT, weight: 25, min: 3, max: 8 }
+        gold:    { material: GOLD_INGOT, weight: 15, min: 2, max: 5 }
+        emerald: { material: EMERALD, weight: 10, min: 1, max: 4 }
+        diamond: { material: DIAMOND, weight: 3, min: 1, max: 1 }
+  rare:
+    display-name: "<aqua><bold>Rare</bold>"
+    weight: 30
+    block: BARREL
+    chest-name: "<tier> <gray>Treasure"
+    hologram: "<tier> <yellow>Treasure"
+    particle: { type: ENCHANT, count: 8 }
+    spawn-sound: "block.beacon.activate"
+    claim-sound: "ui.toast.challenge_complete"
+    difficulty: ""
+    duration-minutes: 0
+    points: { discovery: 2, claim: 6 }
+    rewards:
+      discovery:
+        message: "<green>You were first to discover this treasure! <gray>(+<points> pts)"
+        commands: []
+      claim:
+        message: "<green>You claimed a <tier_name><green> treasure!"
+        commands: []
+    loot:
+      rolls: { min: 3, max: 5 }
+      entries:
+        diamond:  { material: DIAMOND, weight: 20, min: 2, max: 5 }
+        gold:     { material: GOLD_BLOCK, weight: 15, min: 1, max: 3 }
+        emerald:  { material: EMERALD, weight: 20, min: 4, max: 12 }
+        golden_apple: { material: GOLDEN_APPLE, weight: 12, min: 1, max: 3 }
+        pickaxe:
+          material: DIAMOND_PICKAXE
+          weight: 6
+          name: "<aqua>Prospector's Pick"
+          lore: ["<gray>Recovered from a treasure hunt"]
+          enchantments: { efficiency: 4, unbreaking: 3 }
+  legendary:
+    display-name: "<gold><bold>Legendary</bold>"
+    weight: 10
+    block: ENDER_CHEST
+    chest-name: "<tier> <gray>Treasure"
+    hologram: "<tier> <yellow>Treasure"
+    particle: { type: END_ROD, count: 10 }
+    spawn-sound: "entity.lightning_bolt.thunder"
+    claim-sound: "ui.toast.challenge_complete"
+    difficulty: HARD
+    duration-minutes: 45
+    points: { discovery: 4, claim: 12 }
+    rewards:
+      discovery:
+        message: "<green>You were first to discover this treasure! <gray>(+<points> pts)"
+        commands: []
+      claim:
+        message: "<gold>You claimed a <tier_name><gold> treasure!"
+        commands: []
+    loot:
+      rolls: { min: 3, max: 5 }
+      entries:
+        netherite: { material: NETHERITE_INGOT, weight: 10, min: 1, max: 3 }
+        diamond:   { material: DIAMOND_BLOCK, weight: 20, min: 1, max: 3 }
+        totem:     { material: TOTEM_OF_UNDYING, weight: 8, min: 1, max: 1 }
+        elytra:
+          material: ELYTRA
+          weight: 2
+          name: "<gold>Wings of the Hunter"
+          enchantments: { unbreaking: 3, mending: 1 }
+        sword:
+          material: NETHERITE_SWORD
+          weight: 4
+          name: "<gold>Treasure Slayer"
+          enchantments: { sharpness: 5, looting: 3, unbreaking: 3 }
+
+leaderboard:
+  top-size: 5
+  # Rewards for final event placement (offline winners receive them on next join)
+  rewards:
+    1:
+      message: "<gold>You won the treasure hunt!"
+      commands: []                # e.g. "give {player} diamond 10"
+    2:
+      message: "<gray>You placed 2nd in the treasure hunt!"
+      commands: []
+    3:
+      message: "<#cd7f32>You placed 3rd in the treasure hunt!"
+      commands: []
+
+messages:
+  prefix: "<gold><bold>[TreasureRush]</bold> <reset>"
+  no-permission: "<red>You don't have permission to do that."
+  usage: "<yellow>Usage: /treasure <start|stop|force|reload|locate|status> <gray>(start/force: [tier|random] [world|random] [count])"
+  start-searching: "<yellow>Searching for treasure locations..."
+  start-failed: "<red>Could not find a valid location. Try again or adjust the world settings."
+  already-running: "<red>An event is already running. Use <white>/treasure force</white> to replace it."
+  search-in-progress: "<red>A treasure event is already being prepared."
+  no-worlds: "<red>No enabled and loaded worlds are configured."
+  no-tiers: "<red>No tiers are configured."
+  unknown-tier: "<red>Unknown tier."
+  unknown-world: "<red>Unknown or unloaded world."
+  event-started: "<yellow>A treasure hunt has begun! <white><count></white> treasure(s) hidden (<tiers><yellow>). Time limit: <white><time></white>. Clues are on the way!"
+  event-stopped: "<red>The treasure hunt was cancelled by an administrator."
+  stop-none: "<red>There is no active treasure event."
+  stop-success: "<green>Event stopped."
+  event-complete: "<yellow>The treasure hunt is over!"
+  clue-prefix: "<gold>[Treasure #<number> <tier><gold>] <yellow>Clue <index>/<total><gray>: <white>"
+  clue-biome: "It is hidden within a <green><biome></green> biome."
+  clue-direction: "From where you stand, it lies to the <green><direction></green>."
+  clue-distance: "It is roughly <green><distance></green> blocks away from you."
+  clue-distance-close: "You are very close... less than <green><distance></green> blocks away!"
+  clue-coordinate: "Its <green><axis></green> coordinate is between <green><min></green> and <green><max></green>."
+  clue-coordinate-exact: "Its <green><axis></green> coordinate is exactly <green><value></green>."
+  clue-custom: "<text>"
+  clue-other-world: "It is hidden in another world: <green><world></green>."
+  clue-unavailable: "<gray>(personal clue - run this as a player)"
+  discovered: "<aqua><player></aqua> <yellow>was the first to discover treasure #<number> (<tier><yellow>)!"
+  claimed: "<green><player></green> <yellow>claimed treasure #<number> (<tier><yellow>)!"
+  already-claimed: "<red>That treasure has already been claimed."
+  claim-loot: "<yellow>You found: <white><items>"
+  treasure-protected: "<red>This treasure can't be broken. Right-click it to open!"
+  expired: "<red>Treasure #<number> (<tier><red>) was not found in time and has vanished."
+  expired-reveal: "<gray>It was at <white><world> <x>, <y>, <z></white>."
+  leaderboard-header: "<gold><bold>--- Treasure Hunt Leaderboard ---"
+  leaderboard-line: "<yellow>#<place> <white><player> <gray>- <green><points> pts <gray>(<claims> claimed, <discoveries> discovered)"
+  leaderboard-empty: "<gray>Nobody found any treasure this time."
+  alltime-line: "<yellow>#<place> <white><player> <gray>- <green><points> pts <gray>(<wins> wins)"
+  status-none: "<gray>No treasure hunt is running right now."
+  status-next: "<gray>Next automatic hunt in about <white><time></white>."
+  status-next-none: "<gray>Automatic events are disabled."
+  status-header: "<gold>Treasure hunt: <white><active>/<total></white> remaining, <white><time></white> left."
+  status-treasure-active: "<yellow>#<number> <tier> <gray>- clues <revealed>/<totalclues> - <time> left"
+  status-treasure-done: "<gray>#<number> <tier> <gray>- claimed by <green><player>"
+  status-treasure-expired: "<gray>#<number> <tier> <gray>- expired"
+  locate-header: "<gold>Active treasures (click to prefill teleport):"
+  locate-line: "<yellow>#<number> <tier> <white><world> <x>, <y>, <z>"
+  locate-none: "<gray>No active treasures."
+  compass-on: "<green>Compass tracking enabled. Your compass now points toward the nearest treasure (approximately)."
+  compass-off: "<yellow>Compass tracking disabled."
+  compass-disabled: "<red>Compass tracking is disabled on this server."
+  compass-no-item: "<red>You need a compass in your inventory."
+  compass-actionbar: "<gold>Nearest treasure: <white>~<distance> blocks"
+  schedule-warning: "<yellow>A treasure hunt begins in <white><seconds></white> seconds!"
+  reload-success: "<green>Configuration reloaded. (A running event keeps its current settings.)"
+  pending-delivered: "<green>Your pending treasure rewards were delivered."
+  join-hint: "<yellow>A treasure hunt is running! Use <white>/treasure status</white> to see the clues."
+  player-only: "<red>This command can only be used by a player."
